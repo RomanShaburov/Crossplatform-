@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ElevatedCard
@@ -41,6 +42,7 @@ fun EntityListScreen(
     favorites: List<EntityCardUi>,
     favoritesOnly: Boolean,
     onToggleFavorites: () -> Unit,
+    scroll: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -57,6 +59,7 @@ fun EntityListScreen(
                 }
             } else {
                 LazyColumn(
+                    state = scroll,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -81,6 +84,7 @@ fun EntityListScreen(
             NothingFound(query = state.query, modifier = Modifier.fillMaxSize())
         } else {
             LazyColumn(
+                state = scroll,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

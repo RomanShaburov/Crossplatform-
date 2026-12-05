@@ -5,13 +5,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import org.example.project.data.CachedWikidataRepository
 import org.example.project.data.NetworkWikidataRepository
 import org.example.project.data.network.WikidataApi
 import org.example.project.data.network.BuildKonfig
 import org.example.project.data.network.createHttpClient
+import org.example.project.data.storage.StringStore
 import org.example.project.data.storage.rememberStringStore
-import androidx.compose.runtime.DisposableEffect
 import org.example.project.domain.repository.WikidataRepository
 import org.example.project.ui.components.AppScaffold
 import org.example.project.ui.locale.AppLanguage
@@ -34,12 +36,8 @@ fun App() {
     }
     val favorites = remember(store) { Favorites(store) }
 
-    val client = remember { createHttpClient() }
-    DisposableEffect(client) { onDispose { client.close() } }
-    val repository: WikidataRepository = remember(client, store) {
-        CachedWikidataRepository(NetworkWikidataRepository(WikidataApi(client, BuildKonfig.API_URL)), store)
-    }
-    val navigator = remember { Navigator() }
+    val catalogue = viewModel { CatalogueSession(store) }
+    val navigator = viewModel { Navigator() }
 
     AppTheme(darkTheme = darkTheme) {
         ProvideAppLocale(language) {
@@ -62,11 +60,19 @@ fun App() {
             ) { modifier ->
                 AppNavDisplay(
                     navigator = navigator,
-                    repository = repository,
+                    repository = catalogue.repository,
                     favorites = favorites,
                     modifier = modifier,
                 )
             }
         }
     }
+}
+
+private class CatalogueSession(store: StringStore) : ViewModel() {
+    private val client = createHttpClient()
+    val repository: WikidataRepository =
+        CachedWikidataRepository(NetworkWikidataRepository(WikidataApi(client, BuildKonfig.API_URL)), store)
+
+    override fun onCleared() = client.close()
 }

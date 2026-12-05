@@ -41,4 +41,5 @@
     <string name="favorites_empty">No favorites yet</string>
     <string name="action_add_favorite">Add to favorites</string>
     <string name="action_remove_favorite">Remove from favorites</string>
+    <string name="detail_select_entity">Select an entity from the list</string>
 </resources>
