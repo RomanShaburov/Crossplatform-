@@ -15,7 +15,7 @@ internal actual fun rememberStringStore(): StringStore {
 
 private class AndroidStringStore(private val directory: File) : StringStore {
     override fun read(key: String): String? = try {
-        AtomicFile(File(directory, key)).readFully().decodeToString()
+        synchronized(fileLock) { AtomicFile(File(directory, key)).readFully().decodeToString() }
     } catch (_: IOException) {
         null
     }
@@ -24,7 +24,7 @@ private class AndroidStringStore(private val directory: File) : StringStore {
         val file = AtomicFile(File(directory, key))
         try {
             // AtomicFile's temporary file is shared by writes to the same key.
-            synchronized(writeLock) {
+            synchronized(fileLock) {
                 val stream = file.startWrite()
                 try {
                     stream.write(value.encodeToByteArray())
@@ -40,6 +40,6 @@ private class AndroidStringStore(private val directory: File) : StringStore {
     }
 
     private companion object {
-        val writeLock = Any()
+        val fileLock = Any()
     }
 }
