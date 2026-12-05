@@ -51,6 +51,10 @@ internal class WikidataApi(
             throw LoadException(LoadFailure.RESPONSE, failure)
         } catch (failure: ResponseException) {
             throw LoadException(LoadFailure.SERVER, failure)
+        } catch (failure: Error) {
+            // Ktor's browser engine wraps a rejected Fetch promise in kotlin.Error.
+            if (failure.message != "Fail to fetch" || failure.cause == null) throw failure
+            throw LoadException(LoadFailure.NETWORK, failure)
         } catch (failure: Exception) {
             throw LoadException(LoadFailure.NETWORK, failure)
         }

@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.stringResource
 import wikidataentities.shared.generated.resources.*
 
 @Composable
-fun App() {
+fun App(navigator: Navigator = viewModel { Navigator() }) {
     val store = rememberStringStore()
     var darkTheme by remember(store) { mutableStateOf(store.read("theme") == "dark") }
     var language by remember(store) {
@@ -37,7 +37,6 @@ fun App() {
     val favorites = remember(store) { Favorites(store) }
 
     val catalogue = viewModel { CatalogueSession(store) }
-    val navigator = viewModel { Navigator() }
 
     AppTheme(darkTheme = darkTheme) {
         ProvideAppLocale(language) {

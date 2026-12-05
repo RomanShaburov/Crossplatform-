@@ -73,7 +73,10 @@ fun EntityListScreen(
         }
         SearchField(
             query = state.query,
-            onQueryChange = { onIntent(EntityListIntent.QueryChanged(it)) },
+            onQueryChange = {
+                scroll.requestScrollToItem(0)
+                onIntent(EntityListIntent.QueryChanged(it))
+            },
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
         )
         if (state.items.isEmpty() && state.loading) {
