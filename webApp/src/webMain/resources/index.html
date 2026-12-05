@@ -6,6 +6,14 @@
     <title>Wikidata</title>
     <link type="text/css" rel="stylesheet" href="styles.css">
     <script>
+        window.readWikidataValue = key => {
+            try { return localStorage.getItem(`wikidata-entities.${key}`); }
+            catch { return null; }
+        };
+        window.writeWikidataValue = (key, value) => {
+            try { localStorage.setItem(`wikidata-entities.${key}`, value); }
+            catch { /* The browser may deny access or run out of storage. */ }
+        };
         const systemLanguages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
         Object.defineProperty(Navigator.prototype, "languages", {
             ...systemLanguages,
