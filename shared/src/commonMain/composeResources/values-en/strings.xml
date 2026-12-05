@@ -37,4 +37,8 @@
     <string name="error_response">Could not read the Wikidata response.</string>
     <string name="action_retry">Retry</string>
     <string name="action_load_more">Load more</string>
+    <string name="action_favorites">Favorites</string>
+    <string name="favorites_empty">No favorites yet</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
 </resources>

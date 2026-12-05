@@ -37,4 +37,8 @@
     <string name="error_response">Не удалось разобрать ответ Wikidata.</string>
     <string name="action_retry">Повторить</string>
     <string name="action_load_more">Загрузить ещё</string>
+    <string name="action_favorites">Избранное</string>
+    <string name="favorites_empty">В избранном пока ничего нет</string>
+    <string name="action_add_favorite">Добавить в избранное</string>
+    <string name="action_remove_favorite">Убрать из избранного</string>
 </resources>

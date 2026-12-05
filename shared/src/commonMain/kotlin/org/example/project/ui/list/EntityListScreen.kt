@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,9 +38,36 @@ import wikidataentities.shared.generated.resources.*
 fun EntityListScreen(
     state: EntityListState,
     onIntent: (EntityListIntent) -> Unit,
+    favorites: List<EntityCardUi>,
+    favoritesOnly: Boolean,
+    onToggleFavorites: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
+        FilterChip(
+            selected = favoritesOnly,
+            onClick = onToggleFavorites,
+            label = { Text(stringResource(Res.string.action_favorites)) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        if (favoritesOnly) {
+            if (favorites.isEmpty()) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(Res.string.favorites_empty))
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(favorites, key = { it.id }) { item ->
+                        EntityCard(item = item, onClick = { onIntent(EntityListIntent.EntityClicked(item.id)) })
+                    }
+                }
+            }
+            return@Column
+        }
         SearchField(
             query = state.query,
             onQueryChange = { onIntent(EntityListIntent.QueryChanged(it)) },

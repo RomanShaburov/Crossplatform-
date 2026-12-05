@@ -9,9 +9,12 @@ import org.example.project.domain.repository.EntityPage
 import org.example.project.domain.repository.LoadException
 import org.example.project.domain.repository.LoadFailure
 import org.example.project.domain.repository.WikidataRepository
+import org.example.project.ui.model.EntityDetailUi
+import org.example.project.ui.model.Favorites
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class CachedWikidataRepositoryTest {
     private val earth = WikidataEntity(
@@ -21,6 +24,7 @@ class CachedWikidataRepositoryTest {
     private val store = object : StringStore {
         override fun read(key: String) = values[key]
         override fun write(key: String, value: String) { values[key] = value }
+        override fun remove(key: String) { values.remove(key) }
     }
 
     @Test
@@ -48,6 +52,20 @@ class CachedWikidataRepositoryTest {
         CachedWikidataRepository(source(), store).getEntities()
         val cancelled = CachedWikidataRepository(source(CancellationException()), store)
         assertFailsWith<CancellationException> { cancelled.getEntities() }
+    }
+
+    @Test
+    fun favoriteCardAndSnapshotSurviveRestartAndCanBeRemoved() {
+        val detail = EntityDetailUi("Q2", "Earth", "Planet", emptyList(), emptyList(), null)
+        Favorites(store).toggle(detail)
+
+        val reopened = Favorites(store)
+        assertEquals("Q2", reopened.cards.single().id)
+        assertEquals(detail, reopened.detail("Q2"))
+        reopened.toggle(detail)
+
+        assertEquals(emptyList(), Favorites(store).cards)
+        assertNull(Favorites(store).detail("Q2"))
     }
 
     private fun source(failure: Exception? = null) = object : WikidataRepository {

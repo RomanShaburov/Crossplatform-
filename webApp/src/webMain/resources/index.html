@@ -14,6 +14,10 @@
             try { localStorage.setItem(`wikidata-entities.${key}`, value); }
             catch { /* The browser may deny access or run out of storage. */ }
         };
+        window.removeWikidataValue = key => {
+            try { localStorage.removeItem(`wikidata-entities.${key}`); }
+            catch { /* Storage is unavailable. */ }
+        };
         const systemLanguages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
         Object.defineProperty(Navigator.prototype, "languages", {
             ...systemLanguages,

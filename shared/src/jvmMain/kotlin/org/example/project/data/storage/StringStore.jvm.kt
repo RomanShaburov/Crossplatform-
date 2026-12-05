@@ -40,4 +40,12 @@ private class DesktopStringStore(private val directory: Path) : StringStore {
             // Storage can be full or unavailable. The in-memory state still works.
         }
     }
+
+    override fun remove(key: String) {
+        try {
+            Files.deleteIfExists(directory.resolve(key))
+        } catch (_: IOException) {
+            // The entry is no longer referenced by the favorites index.
+        }
+    }
 }

@@ -39,6 +39,10 @@ private class AndroidStringStore(private val directory: File) : StringStore {
         }
     }
 
+    override fun remove(key: String) {
+        synchronized(fileLock) { AtomicFile(File(directory, key)).delete() }
+    }
+
     private companion object {
         val fileLock = Any()
     }

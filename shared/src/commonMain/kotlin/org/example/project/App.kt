@@ -16,6 +16,7 @@ import org.example.project.domain.repository.WikidataRepository
 import org.example.project.ui.components.AppScaffold
 import org.example.project.ui.locale.AppLanguage
 import org.example.project.ui.locale.ProvideAppLocale
+import org.example.project.ui.model.Favorites
 import org.example.project.ui.navigation.AppNavDisplay
 import org.example.project.ui.navigation.AppRoute
 import org.example.project.ui.navigation.Navigator
@@ -25,12 +26,16 @@ import wikidataentities.shared.generated.resources.*
 
 @Composable
 fun App() {
-    var darkTheme by remember { mutableStateOf(false) }
-    var language by remember { mutableStateOf(AppLanguage.RU) }
+    val store = rememberStringStore()
+    var darkTheme by remember(store) { mutableStateOf(store.read("theme") == "dark") }
+    var language by remember(store) {
+        val tag = store.read("language")
+        mutableStateOf(AppLanguage.entries.firstOrNull { it.tag == tag } ?: AppLanguage.RU)
+    }
+    val favorites = remember(store) { Favorites(store) }
 
     val client = remember { createHttpClient() }
     DisposableEffect(client) { onDispose { client.close() } }
-    val store = rememberStringStore()
     val repository: WikidataRepository = remember(client, store) {
         CachedWikidataRepository(NetworkWikidataRepository(WikidataApi(client, BuildKonfig.API_URL)), store)
     }
@@ -46,12 +51,19 @@ fun App() {
                 title = title,
                 onBack = navigator::back.takeIf { navigator.canGoBack },
                 darkTheme = darkTheme,
-                onToggleTheme = { darkTheme = !darkTheme },
-                onToggleLanguage = { language = language.next() },
+                onToggleTheme = {
+                    darkTheme = !darkTheme
+                    store.write("theme", if (darkTheme) "dark" else "light")
+                },
+                onToggleLanguage = {
+                    language = language.next()
+                    store.write("language", language.tag)
+                },
             ) { modifier ->
                 AppNavDisplay(
                     navigator = navigator,
                     repository = repository,
+                    favorites = favorites,
                     modifier = modifier,
                 )
             }
