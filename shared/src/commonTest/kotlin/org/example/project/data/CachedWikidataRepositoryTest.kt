@@ -55,6 +55,22 @@ class CachedWikidataRepositoryTest {
     }
 
     @Test
+    fun cardsCanBeOpenedOfflineAfterOnlyLoadingTheirListPages() = runTest {
+        val catalogueEntity = earth.copy(
+            aliases = listOf("Terra"),
+            claims = earth.claims + ("P18" to listOf(ClaimValue.Text("Earth.jpg"))),
+        )
+        val searchEntity = earth.copy(id = "Q111", label = "Mars", aliases = listOf("Red Planet"))
+        CachedWikidataRepository(source(entity = catalogueEntity), store).getEntities()
+        CachedWikidataRepository(source(entity = searchEntity), store).getEntities("Mars", 20)
+        val offline = CachedWikidataRepository(source(LoadException(LoadFailure.NETWORK)), store)
+
+        assertEquals(catalogueEntity, offline.getEntityById(catalogueEntity.id))
+        assertEquals(searchEntity, offline.getEntityById(searchEntity.id))
+        assertFailsWith<LoadException> { offline.getEntityById("Q937") }
+    }
+
+    @Test
     fun favoriteCardAndSnapshotSurviveRestartAndCanBeRemoved() {
         val detail = EntityDetailUi("Q2", "Earth", "Planet", emptyList(), emptyList(), null)
         Favorites(store).toggle(detail)
@@ -68,10 +84,10 @@ class CachedWikidataRepositoryTest {
         assertNull(Favorites(store).detail("Q2"))
     }
 
-    private fun source(failure: Exception? = null) = object : WikidataRepository {
+    private fun source(failure: Exception? = null, entity: WikidataEntity = earth) = object : WikidataRepository {
         override suspend fun getEntities(query: String, offset: Int) =
-            failure?.let { throw it } ?: EntityPage(listOf(earth), (offset + 20).takeIf { query.isNotEmpty() })
-        override suspend fun getEntityById(id: String) = failure?.let { throw it } ?: earth.takeIf { it.id == id }
+            failure?.let { throw it } ?: EntityPage(listOf(entity), (offset + 20).takeIf { query.isNotEmpty() })
+        override suspend fun getEntityById(id: String) = failure?.let { throw it } ?: entity.takeIf { it.id == id }
         override suspend fun getLabels(ids: List<String>) = failure?.let { throw it } ?: ids.associateWith { "type" }
     }
 }

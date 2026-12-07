@@ -24,6 +24,7 @@ internal class CachedWikidataRepository(
     private val store: StringStore,
 ) : WikidataRepository {
     private val labelsLock = Mutex()
+    private val pageDetails = PageDetailCache(store)
 
     override suspend fun getEntities(query: String, offset: Int): EntityPage {
         val trimmed = query.trim()
@@ -37,6 +38,7 @@ internal class CachedWikidataRepository(
                     entity.copy(claims = entity.claims.filterKeys { it == "P31" }, aliases = emptyList())
                 })
                 save(slot, CacheEntry(key, compact))
+                pageDetails.save(trimmed, offset, page.items)
             }
             page
         } catch (failure: LoadException) {
@@ -53,7 +55,9 @@ internal class CachedWikidataRepository(
             }
         } catch (failure: LoadException) {
             if (failure.failure != LoadFailure.NETWORK) throw failure
-            readCached<WikidataEntity>(slot, id) ?: throw failure
+            readCached<WikidataEntity>(slot, id)
+                ?: withContext(Dispatchers.Default) { pageDetails.find(id) }
+                ?: throw failure
         }
     }
 
