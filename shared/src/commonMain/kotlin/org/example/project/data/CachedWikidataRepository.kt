@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import org.example.project.data.storage.StringStore
 import org.example.project.data.storage.readJson
 import org.example.project.data.storage.storedJson
+import org.example.project.domain.model.ClaimValue
 import org.example.project.domain.model.WikidataEntity
 import org.example.project.domain.repository.EntityPage
 import org.example.project.domain.repository.LoadException
@@ -17,6 +18,8 @@ import org.example.project.domain.repository.WikidataRepository
 private const val LABELS_KEY = "cache-labels"
 private const val MAX_LABELS = 512
 private const val MAX_RECORD_CHARS = 55_000
+private const val NOTABLE_WORKS = "P800"
+private const val MAX_WORK_LABELS_PER_PAGE = 100
 
 /** Network-first cache. Fixed slots bound its size, including in browser localStorage. */
 internal class CachedWikidataRepository(
@@ -40,6 +43,7 @@ internal class CachedWikidataRepository(
                 save(slot, CacheEntry(key, compact))
                 pageDetails.save(trimmed, offset, page.items)
             }
+            cacheNotableWorkLabels(page.items)
             page
         } catch (failure: LoadException) {
             if (failure.failure != LoadFailure.NETWORK) throw failure
@@ -81,6 +85,25 @@ internal class CachedWikidataRepository(
             }
         }
         return labels
+    }
+
+    private suspend fun cacheNotableWorkLabels(entities: List<WikidataEntity>) {
+        val missing = withContext(Dispatchers.Default) {
+            val cached = store.readJson<Map<String, String>>(LABELS_KEY).orEmpty()
+            entities.asSequence()
+                .flatMap { it.claims[NOTABLE_WORKS].orEmpty().asSequence() }
+                .filterIsInstance<ClaimValue.Item>()
+                .map { it.id }
+                .filter { cached[it] == null || cached[it] == it }
+                .distinct()
+                .take(MAX_WORK_LABELS_PER_PAGE)
+                .toList()
+        }
+        try {
+            getLabels(missing)
+        } catch (_: LoadException) {
+            // Optional display titles should never prevent the catalogue from loading.
+        }
     }
 
     private suspend inline fun <reified T> readCached(slot: String, key: String): T? =

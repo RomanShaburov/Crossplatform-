@@ -11,6 +11,8 @@ import org.example.project.domain.repository.LoadFailure
 import org.example.project.domain.repository.WikidataRepository
 import org.example.project.ui.model.EntityDetailUi
 import org.example.project.ui.model.Favorites
+import org.example.project.ui.model.ClaimValueUi
+import org.example.project.ui.model.toDetailUi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -68,6 +70,24 @@ class CachedWikidataRepositoryTest {
         assertEquals(catalogueEntity, offline.getEntityById(catalogueEntity.id))
         assertEquals(searchEntity, offline.getEntityById(searchEntity.id))
         assertFailsWith<LoadException> { offline.getEntityById("Q937") }
+    }
+
+    @Test
+    fun notableWorkTitlesAreAvailableWhenOpeningACardForTheFirstTimeOffline() = runTest {
+        val workId = "Q25169"
+        val author = earth.copy(id = "Q42", claims = mapOf("P800" to listOf(ClaimValue.Item(workId))))
+        val title = "The Hitchhiker's Guide to the Galaxy"
+        val network = object : WikidataRepository by source(entity = author) {
+            override suspend fun getLabels(ids: List<String>): Map<String, String> {
+                assertEquals(listOf(workId), ids)
+                return mapOf(workId to title)
+            }
+        }
+        CachedWikidataRepository(network, store).getEntities()
+        val offline = CachedWikidataRepository(source(LoadException(LoadFailure.NETWORK)), store)
+        val detail = offline.getEntityById(author.id)!!.toDetailUi(offline.getLabels(listOf(workId)))
+
+        assertEquals(ClaimValueUi.Link(workId, title), detail.claims.single().values.single())
     }
 
     @Test
