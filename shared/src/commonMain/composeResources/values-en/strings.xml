@@ -42,4 +42,7 @@
     <string name="action_add_favorite">Add to favorites</string>
     <string name="action_remove_favorite">Remove from favorites</string>
     <string name="detail_select_entity">Select an entity from the list</string>
+    <string name="unnamed_entity">Name unavailable</string>
+    <string name="unnamed_linked_entity">Entity %1$s</string>
+    <string name="unnamed_property">Property %1$s</string>
 </resources>

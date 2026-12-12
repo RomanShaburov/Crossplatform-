@@ -46,7 +46,7 @@ class WriteOfflineWorker(
         directory.resolve("service-worker.js").writeText(
             template.readText()
                 .replace("__BUILD_VERSION__", version)
-                .replace("/* __BUILD_ASSETS__ */ []", JsonOutput.toJson(paths)),
+                .replace("const assets = [];", "const assets = ${JsonOutput.toJson(paths)};"),
         )
     }
 }

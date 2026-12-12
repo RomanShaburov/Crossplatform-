@@ -1,7 +1,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `wikidata-shell:${scope}:`;
 const cacheName = cachePrefix + "__BUILD_VERSION__";
-const assets = /* __BUILD_ASSETS__ */ [];
+const assets = [];
 
 self.addEventListener("install", event => {
     event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));

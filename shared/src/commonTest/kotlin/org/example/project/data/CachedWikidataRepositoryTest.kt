@@ -73,21 +73,30 @@ class CachedWikidataRepositoryTest {
     }
 
     @Test
-    fun notableWorkTitlesAreAvailableWhenOpeningACardForTheFirstTimeOffline() = runTest {
+    fun claimNamesAreAvailableWhenOpeningACardForTheFirstTimeOffline() = runTest {
         val workId = "Q25169"
-        val author = earth.copy(id = "Q42", claims = mapOf("P800" to listOf(ClaimValue.Item(workId))))
+        val occupationId = "Q214917"
+        val author = earth.copy(id = "Q42", claims = mapOf(
+            "P800" to listOf(ClaimValue.Item(workId)),
+            "P106" to listOf(ClaimValue.Item(occupationId)),
+        ))
         val title = "The Hitchhiker's Guide to the Galaxy"
+        val names = mapOf(workId to title, occupationId to "playwright", "P800" to "notable work", "P106" to "occupation")
         val network = object : WikidataRepository by source(entity = author) {
             override suspend fun getLabels(ids: List<String>): Map<String, String> {
-                assertEquals(listOf(workId), ids)
-                return mapOf(workId to title)
+                assertEquals(names.keys, ids.toSet())
+                return names
             }
         }
         CachedWikidataRepository(network, store).getEntities()
         val offline = CachedWikidataRepository(source(LoadException(LoadFailure.NETWORK)), store)
-        val detail = offline.getEntityById(author.id)!!.toDetailUi(offline.getLabels(listOf(workId)))
+        val detail = offline.getEntityById(author.id)!!.toDetailUi(offline.getLabels(names.keys.toList()))
 
-        assertEquals(ClaimValueUi.Link(workId, title), detail.claims.single().values.single())
+        val claims = detail.claims.associateBy { it.propertyId }
+        assertEquals("notable work", claims.getValue("P800").propertyLabel)
+        assertEquals(ClaimValueUi.Link(workId, title), claims.getValue("P800").values.single())
+        assertEquals("occupation", claims.getValue("P106").propertyLabel)
+        assertEquals(ClaimValueUi.Link(occupationId, "playwright"), claims.getValue("P106").values.single())
     }
 
     @Test

@@ -12,11 +12,11 @@
         };
         window.writeWikidataValue = (key, value) => {
             try { localStorage.setItem(`wikidata-entities.${key}`, value); }
-            catch { /* The browser may deny access or run out of storage. */ }
+            catch {}
         };
         window.removeWikidataValue = key => {
             try { localStorage.removeItem(`wikidata-entities.${key}`); }
-            catch { /* Storage is unavailable. */ }
+            catch {}
         };
         const routeHash = trail => trail ? `#/entity/${trail.split("/").at(-1)}` : "#/";
         window.readWikidataTrail = () => {
@@ -58,7 +58,7 @@
                 if (response.ok && response.headers.get("content-type")?.includes("javascript")) {
                     return navigator.serviceWorker.register("service-worker.js");
                 }
-            }).catch(() => { /* An active worker can already serve a previously installed build. */ });
+            }).catch(() => {});
         }
     </script>
 </head>

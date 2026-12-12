@@ -172,7 +172,7 @@ private fun EntityCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = item.label,
+                        text = if (item.label == item.id) stringResource(Res.string.unnamed_entity) else item.label,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),

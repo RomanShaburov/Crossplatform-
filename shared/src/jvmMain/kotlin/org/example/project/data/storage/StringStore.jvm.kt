@@ -37,7 +37,6 @@ private class DesktopStringStore(private val directory: Path) : StringStore {
                 Files.deleteIfExists(temporary)
             }
         } catch (_: IOException) {
-            // Storage can be full or unavailable. The in-memory state still works.
         }
     }
 
@@ -45,7 +44,6 @@ private class DesktopStringStore(private val directory: Path) : StringStore {
         try {
             Files.deleteIfExists(directory.resolve(key))
         } catch (_: IOException) {
-            // The entry is no longer referenced by the favorites index.
         }
     }
 }

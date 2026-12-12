@@ -11,7 +11,7 @@ fun WikidataEntity.toCardUi(labels: Map<String, String>): EntityCardUi {
         id = id,
         label = label,
         description = description,
-        typeLabel = type?.let { labels[it.id] ?: it.id },
+        typeLabel = type?.let { labels[it.id]?.takeUnless { label -> label == it.id } },
     )
 }
 

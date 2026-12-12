@@ -42,4 +42,7 @@
     <string name="action_add_favorite">Добавить в избранное</string>
     <string name="action_remove_favorite">Убрать из избранного</string>
     <string name="detail_select_entity">Выберите сущность из списка</string>
+    <string name="unnamed_entity">Название недоступно</string>
+    <string name="unnamed_linked_entity">Сущность %1$s</string>
+    <string name="unnamed_property">Свойство %1$s</string>
 </resources>

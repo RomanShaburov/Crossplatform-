@@ -7,7 +7,6 @@ import org.example.project.data.storage.readJson
 import org.example.project.data.storage.storedJson
 import org.example.project.domain.model.WikidataEntity
 
-/** Reuses complete entities returned with a list while bounding storage on every platform. */
 internal class PageDetailCache(private val store: StringStore) {
     private val lock = Mutex()
     private val catalogue = "cache-catalogue-details"

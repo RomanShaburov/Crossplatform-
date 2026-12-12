@@ -23,7 +23,6 @@ private class AndroidStringStore(private val directory: File) : StringStore {
     override fun write(key: String, value: String) {
         val file = AtomicFile(File(directory, key))
         try {
-            // AtomicFile's temporary file is shared by writes to the same key.
             synchronized(fileLock) {
                 val stream = file.startWrite()
                 try {
@@ -35,7 +34,6 @@ private class AndroidStringStore(private val directory: File) : StringStore {
                 }
             }
         } catch (_: IOException) {
-            // Storage can be full or unavailable. The in-memory state still works.
         }
     }
 

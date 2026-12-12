@@ -1,6 +1,9 @@
 package org.example.project.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -18,10 +21,9 @@ import org.example.project.domain.repository.WikidataRepository
 private const val LABELS_KEY = "cache-labels"
 private const val MAX_LABELS = 512
 private const val MAX_RECORD_CHARS = 55_000
-private const val NOTABLE_WORKS = "P800"
-private const val MAX_WORK_LABELS_PER_PAGE = 100
+private const val MAX_LABELS_PER_PAGE = 250
+private val prominentProperties = setOf("P31", "P21", "P106", "P800", "P19", "P20")
 
-/** Network-first cache. Fixed slots bound its size, including in browser localStorage. */
 internal class CachedWikidataRepository(
     private val network: WikidataRepository,
     private val store: StringStore,
@@ -37,13 +39,12 @@ internal class CachedWikidataRepository(
             val page = network.getEntities(trimmed, offset)
             withContext(Dispatchers.Default) {
                 val compact = page.copy(items = page.items.map { entity ->
-                    // The list renders only the instance-of claim. Details have their own cache.
                     entity.copy(claims = entity.claims.filterKeys { it == "P31" }, aliases = emptyList())
                 })
                 save(slot, CacheEntry(key, compact))
                 pageDetails.save(trimmed, offset, page.items)
             }
-            cacheNotableWorkLabels(page.items)
+            cachePageLabels(page.items)
             page
         } catch (failure: LoadException) {
             if (failure.failure != LoadFailure.NETWORK) throw failure
@@ -67,15 +68,20 @@ internal class CachedWikidataRepository(
 
     override suspend fun getLabels(ids: List<String>): Map<String, String> {
         if (ids.isEmpty()) return emptyMap()
-        val labels = try {
-            network.getLabels(ids)
-        } catch (failure: LoadException) {
-            if (failure.failure != LoadFailure.NETWORK) throw failure
-            return withContext(Dispatchers.Default) {
-                val requested = ids.toSet()
-                store.readJson<Map<String, String>>(LABELS_KEY).orEmpty().filterKeys { it in requested }
+        val requested = ids.toSet()
+        val cached = withContext(Dispatchers.Default) {
+            store.readJson<Map<String, String>>(LABELS_KEY).orEmpty().filter { (id, label) ->
+                id in requested && label.isNotBlank() && label != id
             }
         }
+        val missing = requested - cached.keys
+        if (missing.isEmpty()) return cached
+        val labels = try {
+            network.getLabels(missing.toList()).filter { (id, label) -> label.isNotBlank() && label != id }
+        } catch (_: LoadException) {
+            return cached
+        }
+        if (labels.isEmpty()) return cached
         withContext(Dispatchers.Default) {
             labelsLock.withLock {
                 val recent = store.readJson<Map<String, String>>(LABELS_KEY).orEmpty() - labels.keys
@@ -84,25 +90,29 @@ internal class CachedWikidataRepository(
                 save(LABELS_KEY, combined)
             }
         }
-        return labels
+        return cached + labels
     }
 
-    private suspend fun cacheNotableWorkLabels(entities: List<WikidataEntity>) {
-        val missing = withContext(Dispatchers.Default) {
+    private suspend fun cachePageLabels(entities: List<WikidataEntity>) {
+        val ids = withContext(Dispatchers.Default) {
             val cached = store.readJson<Map<String, String>>(LABELS_KEY).orEmpty()
-            entities.asSequence()
-                .flatMap { it.claims[NOTABLE_WORKS].orEmpty().asSequence() }
-                .filterIsInstance<ClaimValue.Item>()
-                .map { it.id }
-                .filter { cached[it] == null || cached[it] == it }
-                .distinct()
-                .take(MAX_WORK_LABELS_PER_PAGE)
+            val labels = linkedSetOf<String>()
+            fun addReferences(entity: WikidataEntity, prominentOnly: Boolean) {
+                for ((property, values) in entity.claims) {
+                    if (prominentOnly && property !in prominentProperties) continue
+                    labels.add(property)
+                    values.filterIsInstance<ClaimValue.Item>().forEach { labels.add(it.id) }
+                }
+            }
+            entities.forEach { addReferences(it, prominentOnly = true) }
+            entities.forEach { addReferences(it, prominentOnly = false) }
+            labels.asSequence()
+                .filter { cached[it].isNullOrBlank() || cached[it] == it }
+                .take(MAX_LABELS_PER_PAGE)
                 .toList()
         }
-        try {
-            getLabels(missing)
-        } catch (_: LoadException) {
-            // Optional display titles should never prevent the catalogue from loading.
+        for (wave in ids.chunked(50).chunked(3)) {
+            coroutineScope { wave.map { batch -> async { getLabels(batch) } }.awaitAll() }
         }
     }
 

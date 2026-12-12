@@ -77,7 +77,7 @@ private fun EntityDetailContent(
             EntityPlaceholder(label = entity.label)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = entity.label,
+                    text = if (entity.label == entity.id) stringResource(Res.string.unnamed_entity) else entity.label,
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -170,7 +170,15 @@ private fun ClaimRow(
                 when (value) {
                     is ClaimValueUi.Link -> SuggestionChip(
                         onClick = { onEntityClick(value.entityId) },
-                        label = { Text(value.label) },
+                        label = {
+                            Text(
+                                if (value.label.isBlank() || value.label == value.entityId) {
+                                    stringResource(Res.string.unnamed_linked_entity, value.entityId)
+                                } else {
+                                    value.label
+                                }
+                            )
+                        },
                     )
                     is ClaimValueUi.Plain -> Text(
                         text = value.text,
