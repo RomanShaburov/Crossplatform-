@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -25,15 +23,12 @@ import org.example.project.ui.model.ClaimUi
 import org.example.project.ui.model.ClaimValueUi
 import org.example.project.ui.model.EntityDetailUi
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.painterResource
 import wikidataentities.shared.generated.resources.*
 
 @Composable
 fun EntityDetailScreen(
     state: EntityDetailState,
     onIntent: (EntityDetailIntent) -> Unit,
-    favorite: Boolean,
-    onToggleFavorite: (EntityDetailUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -42,8 +37,6 @@ fun EntityDetailScreen(
         is EntityDetailState.Content -> EntityDetailContent(
             entity = state.entity,
             onEntityClick = { id -> onIntent(EntityDetailIntent.RelatedEntityClicked(id)) },
-            favorite = favorite,
-            onToggleFavorite = { onToggleFavorite(state.entity) },
             modifier = modifier,
         )
         is EntityDetailState.NotFound -> Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
@@ -60,8 +53,6 @@ fun EntityDetailScreen(
 private fun EntityDetailContent(
     entity: EntityDetailUi,
     onEntityClick: (String) -> Unit,
-    favorite: Boolean,
-    onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -75,9 +66,9 @@ private fun EntityDetailContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EntityPlaceholder(label = entity.label)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = if (entity.label == entity.id) stringResource(Res.string.unnamed_entity) else entity.label,
+                    text = entity.label,
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -85,14 +76,6 @@ private fun EntityDetailContent(
                     text = entity.id,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            IconToggleButton(checked = favorite, onCheckedChange = { onToggleFavorite() }) {
-                Icon(
-                    painterResource(if (favorite) Res.drawable.ic_star else Res.drawable.ic_star_outline),
-                    contentDescription = stringResource(
-                        if (favorite) Res.string.action_remove_favorite else Res.string.action_add_favorite,
-                    ),
                 )
             }
         }
@@ -170,15 +153,7 @@ private fun ClaimRow(
                 when (value) {
                     is ClaimValueUi.Link -> SuggestionChip(
                         onClick = { onEntityClick(value.entityId) },
-                        label = {
-                            Text(
-                                if (value.label.isBlank() || value.label == value.entityId) {
-                                    stringResource(Res.string.unnamed_linked_entity, value.entityId)
-                                } else {
-                                    value.label
-                                }
-                            )
-                        },
+                        label = { Text(value.label) },
                     )
                     is ClaimValueUi.Plain -> Text(
                         text = value.text,

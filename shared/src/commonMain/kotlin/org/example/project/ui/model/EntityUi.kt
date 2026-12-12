@@ -1,10 +1,8 @@
 package org.example.project.ui.model
 
 import androidx.compose.runtime.Immutable
-import kotlinx.serialization.Serializable
 
 @Immutable
-@Serializable
 data class EntityCardUi(
     val id: String,
     val label: String,
@@ -13,7 +11,6 @@ data class EntityCardUi(
 )
 
 @Immutable
-@Serializable
 data class EntityDetailUi(
     val id: String,
     val label: String,
@@ -24,7 +21,6 @@ data class EntityDetailUi(
 )
 
 @Immutable
-@Serializable
 data class ClaimUi(
     val propertyId: String,
     val values: List<ClaimValueUi>,
@@ -32,10 +28,7 @@ data class ClaimUi(
 )
 
 @Immutable
-@Serializable
 sealed interface ClaimValueUi {
-    @Serializable
     data class Link(val entityId: String, val label: String) : ClaimValueUi
-    @Serializable
     data class Plain(val text: String) : ClaimValueUi
 }

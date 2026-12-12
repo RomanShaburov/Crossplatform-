@@ -1,6 +1,5 @@
 package org.example.project.domain.repository
 
-import kotlinx.serialization.Serializable
 import org.example.project.domain.model.WikidataEntity
 
 interface WikidataRepository {
@@ -9,5 +8,4 @@ interface WikidataRepository {
     suspend fun getLabels(ids: List<String>): Map<String, String>
 }
 
-@Serializable
 data class EntityPage(val items: List<WikidataEntity>, val nextOffset: Int?)

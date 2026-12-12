@@ -31,6 +31,4 @@ internal fun hasLocalPropertyLabel(propertyId: String): Boolean = propertyId in 
 
 @Composable
 internal fun propertyLabel(propertyId: String, remoteLabel: String?): String =
-    propertyNames[propertyId]?.let { stringResource(it) }
-        ?: remoteLabel?.takeIf { it.isNotBlank() && it != propertyId }
-        ?: stringResource(Res.string.unnamed_property, propertyId)
+    propertyNames[propertyId]?.let { stringResource(it) } ?: remoteLabel ?: propertyId
