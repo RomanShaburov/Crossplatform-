@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,12 +39,44 @@ import wikidataentities.shared.generated.resources.*
 fun EntityListScreen(
     state: EntityListState,
     onIntent: (EntityListIntent) -> Unit,
+    favorites: List<EntityCardUi>,
+    favoritesOnly: Boolean,
+    onToggleFavorites: () -> Unit,
+    scroll: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
+        FilterChip(
+            selected = favoritesOnly,
+            onClick = onToggleFavorites,
+            label = { Text(stringResource(Res.string.action_favorites)) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        if (favoritesOnly) {
+            if (favorites.isEmpty()) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(Res.string.favorites_empty))
+                }
+            } else {
+                LazyColumn(
+                    state = scroll,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(favorites, key = { it.id }) { item ->
+                        EntityCard(item = item, onClick = { onIntent(EntityListIntent.EntityClicked(item.id)) })
+                    }
+                }
+            }
+            return@Column
+        }
         SearchField(
             query = state.query,
-            onQueryChange = { onIntent(EntityListIntent.QueryChanged(it)) },
+            onQueryChange = {
+                scroll.requestScrollToItem(0)
+                onIntent(EntityListIntent.QueryChanged(it))
+            },
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
         )
         if (state.items.isEmpty() && state.loading) {
@@ -53,6 +87,7 @@ fun EntityListScreen(
             NothingFound(query = state.query, modifier = Modifier.fillMaxSize())
         } else {
             LazyColumn(
+                state = scroll,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -137,7 +172,7 @@ private fun EntityCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = item.label,
+                        text = if (item.label == item.id) stringResource(Res.string.unnamed_entity) else item.label,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),

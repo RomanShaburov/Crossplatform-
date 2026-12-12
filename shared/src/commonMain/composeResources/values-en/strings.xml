@@ -37,4 +37,12 @@
     <string name="error_response">Could not read the Wikidata response.</string>
     <string name="action_retry">Retry</string>
     <string name="action_load_more">Load more</string>
+    <string name="action_favorites">Favorites</string>
+    <string name="favorites_empty">No favorites yet</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
+    <string name="detail_select_entity">Select an entity from the list</string>
+    <string name="unnamed_entity">Name unavailable</string>
+    <string name="unnamed_linked_entity">Entity %1$s</string>
+    <string name="unnamed_property">Property %1$s</string>
 </resources>

@@ -44,6 +44,15 @@ class WikidataApiTest {
     }
 
     @Test
+    fun rejectedBrowserFetchCountsAsNetworkFailure() = runTest {
+        val client = HttpClient(MockEngine { throw Error("Fail to fetch", IllegalStateException("offline")) })
+        try {
+            val failure = assertFailsWith<LoadException> { WikidataApi(client, "https://example.test/api").search("Earth", 0) }
+            assertEquals(LoadFailure.NETWORK, failure.failure)
+        } finally { client.close() }
+    }
+
+    @Test
     fun apiAndMalformedResponsesAreDifferentErrors() = runTest {
         for ((response, expected) in listOf("""{"error":{"code":"maxlag"}}""" to LoadFailure.SERVER, "broken" to LoadFailure.RESPONSE)) {
             val client = HttpClient(MockEngine { respond(response) })
