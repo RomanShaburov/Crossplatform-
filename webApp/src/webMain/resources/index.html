@@ -6,6 +6,46 @@
     <title>Wikidata</title>
     <link type="text/css" rel="stylesheet" href="styles.css">
     <script>
+        window.readWikidataValue = key => {
+            try { return localStorage.getItem(`wikidata-entities.${key}`); }
+            catch { return null; }
+        };
+        window.writeWikidataValue = (key, value) => {
+            try { localStorage.setItem(`wikidata-entities.${key}`, value); }
+            catch {}
+        };
+        window.removeWikidataValue = key => {
+            try { localStorage.removeItem(`wikidata-entities.${key}`); }
+            catch {}
+        };
+        const routeHash = trail => trail ? `#/entity/${trail.split("/").at(-1)}` : "#/";
+        window.readWikidataTrail = () => {
+            const trail = history.state?.wikidataTrail;
+            if (typeof trail === "string" && routeHash(trail) === location.hash) return trail;
+            return location.hash.match(/^#\/entity\/(Q[1-9][0-9]*)$/)?.[1] ?? "";
+        };
+        window.pushWikidataTrail = trail => {
+            history.pushState({ wikidataTrail: trail, wikidataHasParent: true }, "", routeHash(trail));
+        };
+        window.backWikidataTrail = fallback => {
+            if (history.state?.wikidataHasParent && routeHash(history.state.wikidataTrail) === location.hash) {
+                history.back();
+                return true;
+            }
+            history.replaceState({ wikidataTrail: fallback }, "", routeHash(fallback));
+            return false;
+        };
+        let routeListener;
+        window.listenWikidataTrail = update => {
+            routeListener = () => update(window.readWikidataTrail());
+            addEventListener("popstate", routeListener);
+            addEventListener("hashchange", routeListener);
+        };
+        window.stopWikidataTrailListener = () => {
+            removeEventListener("popstate", routeListener);
+            removeEventListener("hashchange", routeListener);
+            routeListener = undefined;
+        };
         const systemLanguages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
         Object.defineProperty(Navigator.prototype, "languages", {
             ...systemLanguages,
@@ -13,6 +53,13 @@
                 return window.__customLocale ? [window.__customLocale] : systemLanguages.get.apply(this);
             },
         });
+        if ("serviceWorker" in navigator && window.isSecureContext) {
+            fetch("service-worker.js", { method: "HEAD" }).then(response => {
+                if (response.ok && response.headers.get("content-type")?.includes("javascript")) {
+                    return navigator.serviceWorker.register("service-worker.js");
+                }
+            }).catch(() => {});
+        }
     </script>
 </head>
 <body style="text-align: center; align-content: center">
